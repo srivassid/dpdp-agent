@@ -29,6 +29,18 @@ cp config.example.yaml config.yaml      # edit the tables and notices
 
 The browser asks for a login: any username, the API key as the password.
 
+## Test database
+
+A made-up school (tables `students` and `staff`) and the agent's empty consent tables. Load each into its own
+new database:
+
+```sh
+psql -d school  -f demo/sql/school.postgres.sql    # consent database: demo/sql/consent.postgres.sql
+mysql school    <  demo/sql/school.mysql.sql       # consent database: demo/sql/consent.mysql.sql
+```
+
+The consent files are only for looking at the structure; `dpdp-agent init` creates these tables itself.
+
 ## The one change their software needs
 
 Before saving an admission or registration:
