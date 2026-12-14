@@ -1,0 +1,23 @@
+source_url: ${DPDP_SOURCE_URL}    # their database; use a user that has SELECT only
+consent_url: ${DPDP_CONSENT_URL}  # a new, empty database the agent owns
+secret: ${DPDP_SECRET}            # never change it: stored person hashes depend on it
+api_key: ${DPDP_API_KEY}
+
+purposes:
+  school_admission:
+    basis: consent
+    notice: >-
+      We collect the student's name, date of birth and a parent's phone number to
+      admit and teach the student. You can withdraw this consent at the office.
+  statutory_records:
+    basis: legal_obligation
+
+tables:
+  students:
+    person_key: admission_no
+    purposes: [school_admission]
+    mode: monitor            # switch to enforce after a clean trial
+    dob_column: dob
+    consent_flag: photo_consent
+    created_column: created_at
+    retention_days: 2555

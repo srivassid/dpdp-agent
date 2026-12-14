@@ -1,0 +1,15 @@
+[project]
+name = "dpdp-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "sqlalchemy>=2", "psycopg[binary]", "pymysql", "cryptography", "pyyaml", "httpx", "python-multipart"]
+
+[project.scripts]
+dpdp-agent = "dpdpagent.cli:main"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dpdpagent"]
