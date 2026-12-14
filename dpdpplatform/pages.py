@@ -40,7 +40,7 @@ def page(title: str, body: str, action: str = "") -> str:
 
 def login(message: str = "") -> str:
     return page("Sign in", "<form class=login method=post action=/login><h1>DPDP readiness</h1>"
-                f"<p class=dim>{esc(message) or 'Sign in to see your school.'}</p>"
+                f"<p class=dim>{esc(message) or 'Sign in to see your org.'}</p>"
                 "<label>Login name<input name=slug required autocomplete=username></label>"
                 "<label>Password<input name=password type=password required autocomplete=current-password></label>"
                 "<button>Sign in</button></form>"
@@ -48,22 +48,22 @@ def login(message: str = "") -> str:
 
 
 def home(signed_in: bool, checksum: str) -> str:
-    link = ("<a class=button href=/school>Your school</a>" if signed_in
+    link = ("<a class=button href=/org>Your org</a>" if signed_in
             else "<a class=button href=/login>Sign in</a>")
 
     def cards(items):
         return "<div class=cards>" + "".join(
             f"<div class=card><strong>{esc(h)}</strong><p class=dim>{esc(t)}</p></div>" for h, t in items) + "</div>"
 
-    return page("DPDP readiness for schools and hospitals",
-                "<div class=hero><h1>See whether your school or hospital records have consent behind them</h1>"
+    return page("DPDP readiness for your org",
+                "<div class=hero><h1>See whether your org's records have consent behind them</h1>"
                 "<p>India's Digital Personal Data Protection Act, 2023 changes how you may collect and keep personal "
                 "data. Its consent duties start on 13 May 2027. This service shows where your records stand, "
                 "and your records stay on your own server.</p></div>"
                 "<h2>What it does</h2>" + cards([
                     ("Checks existing records", "Sorts each record by the consent evidence found: recorded, partial, "
                      "another legal basis, none, or withdrawn."),
-                    ("Stops new ones without consent", "Your admission or registration software asks the agent "
+                    ("Stops new ones without consent", "Your sign-up or registration software asks the agent "
                      "before saving. This needs a small change to that software."),
                     ("Records consent", "A screen for your front desk, including guardian details for children."),
                     ("Shows what to do", "A dashboard of counts, a to-do list and columns that need review.")])
@@ -79,7 +79,7 @@ def home(signed_in: bool, checksum: str) -> str:
                 "<li>It gives a readiness report, not a compliance certificate, and it is not legal advice.</li>"
                 "<li>It cannot block software that does not ask it, such as bulk imports or admin tools.</li>"
                 "<li>It does not verify a guardian's identity.</li></ul>"
-                "<p class=dim>Logins are created for each school or hospital by the operator of this service.</p>", link)
+                "<p class=dim>Logins are created for each org by the operator of this service.</p>", link)
 
 
 def table(headers: list[str], rows: list[list]) -> str:

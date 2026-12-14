@@ -67,9 +67,9 @@ def test_login_lockout_forged_cookie_and_reset(setup):
     client, page = sign_in(app, "alpha", password)
     assert "Alpha School" in page.text
     forged = TestClient(app, cookies={"session": "beta|9999999999|" + "0" * 64})
-    assert "Sign in to see" in forged.get("/school").text
+    assert "Sign in to see" in forged.get("/org").text
     store.reset("alpha")
-    assert "Sign in to see" in client.get("/school").text  # old session ended
+    assert "Sign in to see" in client.get("/org").text  # old session ended
     for _ in range(10):
         assert sign_in(app, "beta", "nope")[1].status_code == 401
     assert sign_in(app, "beta", setup[3][0])[1].status_code == 401  # locked

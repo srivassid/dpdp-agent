@@ -1,6 +1,6 @@
 # dpdp-agent
 
-Runs on a school's or hospital's own server. It stops new records being saved without consent (when their
+Runs on an org's own server. It stops new records being saved without consent (when their
 software asks it first), and reports how much of the existing data has consent evidence.
 
 - Their database (MySQL or Postgres) is only read.
@@ -43,7 +43,7 @@ The consent files are only for looking at the structure; `dpdp-agent init` creat
 
 ## The one change their software needs
 
-Before saving an admission or registration:
+Before saving a sign-up or registration:
 
 ```sh
 curl -H "Authorization: Bearer $DPDP_API_KEY" -H 'Content-Type: application/json' \
@@ -51,8 +51,8 @@ curl -H "Authorization: Bearer $DPDP_API_KEY" -H 'Content-Type: application/json
   http://127.0.0.1:8700/v1/check
 ```
 
-Save only if the answer has `"allowed": true`. Treat an error or a timeout as no. A hospital needs its own
-emergency path that does not wait for this; that is not built.
+Save only if the answer has `"allowed": true`. Treat an error or a timeout as no. Urgent writes (a hospital emergency, say) need their own
+path that does not wait for this; that is not built.
 
 Consent is recorded on the `/consent` screen or with `POST /v1/consents`.
 
@@ -60,7 +60,7 @@ Start each table in `mode: monitor` (logs what it would reject), then switch to 
 
 ## Your platform (on Vercel)
 
-Each customer has their own Postgres database and login, and sees only their school. A registry database
+Each customer has their own Postgres database and login, and sees only their own org. A registry database
 maps logins to databases. All of them are on one Postgres server (Neon), so this is separation by the
 application, not separate servers.
 
@@ -87,7 +87,7 @@ The customer's server then sends its counts (schedule nightly):
 - A tick on the desk screen records that staff say consent was given. There is no OTP or parent verification.
 - The retention check counts old rows by the created date. It does not know if a law requires keeping them.
 - Postgres tables are read from the default schema only.
-- `person_key` must be known before saving (an admission number, not an auto-increment id).
+- `person_key` must be known before saving (an account or admission number, not an auto-increment id).
 - No HTTPS of its own, no Docker image. Keep it on localhost or behind a TLS proxy.
 - On MySQL, `TRUNCATE` bypasses the append-only triggers: do not grant the agent's user `DROP`. Creating the
   triggers may need `log_bin_trust_function_creators=1` when binary logging is on.

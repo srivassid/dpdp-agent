@@ -26,7 +26,7 @@ class Agent:
         for p in self.cfg.purposes.values():
             if p.basis == "consent":
                 self.ledger.publish_notice(p.code, p.notice)
-        for t in self.cfg.tables.values():  # fail now, not on the first admission
+        for t in self.cfg.tables.values():  # fail now, not on the first write
             columns = self._table(t).c.keys()
             wanted = (t.person_key, t.dob_column, t.consent_flag, t.created_column)
             missing = [c for c in wanted if c and c not in columns]

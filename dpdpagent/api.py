@@ -66,7 +66,7 @@ def create_app(agent: Agent) -> FastAPI:
             f"<b>{html.escape(p.code)}</b><br>{html.escape(p.notice)}</label>"
             for p in agent.cfg.purposes.values() if p.basis == "consent")
         return page("Record consent", f"<p><b>{html.escape(message)}</b></p><form method=post>"
-                    "<label>Admission or patient number <input name=person_ref required></label>"
+                    "<label>Person or account number <input name=person_ref required></label>"
                     "<label>Date of birth <input type=date name=dob required></label>"
                     "<label>Guardian phone or ID (under 18) <input name=guardian_ref></label>"
                     "<label>Proof checked for the guardian <input name=guardian_proof></label>"

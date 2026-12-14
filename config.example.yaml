@@ -1,3 +1,4 @@
+# A sample for a school database. Replace the purposes and tables with your org's own.
 source_url: ${DPDP_SOURCE_URL}    # their database; use a user that has SELECT only
 consent_url: ${DPDP_CONSENT_URL}  # a new, empty database the agent owns
 secret: ${DPDP_SECRET}            # never change it: stored person hashes depend on it

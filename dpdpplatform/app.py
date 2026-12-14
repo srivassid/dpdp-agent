@@ -105,10 +105,10 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
 
     @app.get("/login", response_class=HTMLResponse)
     def login_form(request: Request):
-        return RedirectResponse("/school", 303) if signed_in(request) else pages.login()
+        return RedirectResponse("/org", 303) if signed_in(request) else pages.login()
 
-    @app.get("/school", response_class=HTMLResponse)
-    def school(request: Request):
+    @app.get("/org", response_class=HTMLResponse)
+    def org(request: Request):
         dbname = signed_in(request)
         return pages.dashboard(*store.school(dbname)) if dbname else RedirectResponse("/login", 303)
 
@@ -125,7 +125,7 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
         if not password_hash:
             return HTMLResponse(pages.login("Wrong name or password, or too many tries. Wait 15 minutes."), 401)
         expires = int(time.time()) + SESSION_SECONDS
-        response = RedirectResponse("/school", 303)
+        response = RedirectResponse("/org", 303)
         response.set_cookie(COOKIE, f"{slug}|{expires}|{sign(slug, expires, password_hash)}", httponly=True,
                             secure=secure_cookie, samesite="lax", max_age=SESSION_SECONDS)
         return response

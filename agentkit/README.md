@@ -7,6 +7,8 @@ You need Python 3.11 or newer.
 
 ## Set up
 
+The example config uses a school (`students`) as a sample. Replace it with your own tables.
+
 1. Create an empty database for consent, a user for it, and a user with **SELECT only** on your existing database.
 2. In this folder:
 
@@ -29,7 +31,7 @@ Run `report` every night (cron) to keep the dashboard current.
 
 ## Blocking new records without consent
 
-Your admission or registration software must ask before saving:
+Your sign-up or registration software must ask before saving:
 
 ```sh
 curl -H "Authorization: Bearer $DPDP_API_KEY" -H 'Content-Type: application/json' \
@@ -45,5 +47,5 @@ change to `enforce`.
 - Writes that do not call the check (imports, admin tools, other apps) are not blocked.
 - Guardian consent is recorded on staff's word; there is no OTP or parent verification.
 - The agent has no HTTPS of its own. Keep it on localhost or behind a TLS proxy.
-- Hospitals need their own emergency path that does not wait for the check.
+- If some records must be saved urgently, your software needs a path that does not wait for the check.
 - This produces a readiness report, not a compliance certificate. It has not had legal review.
