@@ -6,8 +6,15 @@ STATUSES = [("consent_recorded", "Consent recorded"), ("partial", "Partial"), ("
             ("no_evidence", "No evidence"), ("withdrawn", "Withdrawn")]
 CSS = """:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1a;--dim:#66665f;--line:#e2e2dc;--accent:#1f5f4a}
 @media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecece7;--dim:#a3a39b;--line:#33332f;--accent:#7fc4a9}}
-body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-main{max-width:60rem;margin:auto;padding:1.5rem 1rem}header{display:flex;justify-content:space-between;gap:1rem}
+body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink);
+min-height:100vh;display:flex;flex-direction:column}
+body>header,body>footer{background:var(--card);border-color:var(--line);border-style:solid;border-width:0}
+body>header{border-bottom-width:1px}body>footer{border-top-width:1px;text-align:center;padding:1rem;color:var(--dim)}
+body>header div{max-width:60rem;margin:auto;padding:.75rem 1rem;display:flex;justify-content:space-between;
+align-items:center;gap:1rem;min-height:2.4rem}body>header a.brand{font-weight:700;text-decoration:none;color:var(--ink)}
+body>header form{margin:0}
+main{max-width:60rem;width:100%;box-sizing:border-box;margin:auto;padding:1.5rem 1rem;flex:1}
+.title{display:flex;justify-content:space-between;gap:1rem}
 h1{margin:0}.dim{color:var(--dim)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem}
 .card,.scroll,form.login{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem}
 .card b{display:block;font-size:1.8rem}.scroll{overflow-x:auto;padding:0}table{border-collapse:collapse;width:100%}
@@ -15,7 +22,6 @@ td,th{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--line)}
 input{display:block;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0 1rem;font:inherit}
 button{font:inherit;padding:.45rem 1rem;border-radius:6px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer}
 form.login{max-width:20rem;margin:12vh auto}a{color:var(--accent)}p.center{text-align:center}
-nav{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 a.button{display:inline-block;text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:.45rem 1rem}
 .hero{padding:2.5rem 0 1rem}.hero h1{font-size:2rem;line-height:1.2}pre{overflow-x:auto}"""
 
@@ -24,9 +30,12 @@ def esc(value) -> str:
     return html.escape(str(value))
 
 
-def page(title: str, body: str) -> str:
+def page(title: str, body: str, action: str = "") -> str:
+    """action: the control at the right of the header."""
     return (f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
-            f"initial-scale=1'><title>{esc(title)}</title><style>{CSS}</style><main>{body}</main></html>")
+            f"initial-scale=1'><title>{esc(title)}</title><style>{CSS}</style>"
+            f"<header><div><a class=brand href=/>DPDP readiness</a>{action}</div></header>"
+            f"<main>{body}</main><footer>Made with love in India</footer></html>")
 
 
 def login(message: str = "") -> str:
@@ -47,7 +56,6 @@ def home(signed_in: bool, checksum: str) -> str:
             f"<div class=card><strong>{esc(h)}</strong><p class=dim>{esc(t)}</p></div>" for h, t in items) + "</div>"
 
     return page("DPDP readiness for schools and hospitals",
-                f"<nav><strong>DPDP readiness</strong>{link}</nav>"
                 "<div class=hero><h1>See whether your school or hospital records have consent behind them</h1>"
                 "<p>India's Digital Personal Data Protection Act, 2023 changes how you may collect and keep personal "
                 "data. Its consent duties start on 13 May 2027. This service shows where your records stand, "
@@ -71,7 +79,7 @@ def home(signed_in: bool, checksum: str) -> str:
                 "<li>It gives a readiness report, not a compliance certificate, and it is not legal advice.</li>"
                 "<li>It cannot block software that does not ask it, such as bulk imports or admin tools.</li>"
                 "<li>It does not verify a guardian's identity.</li></ul>"
-                "<p class=dim>Logins are created for each school or hospital by the operator of this service.</p>")
+                "<p class=dim>Logins are created for each school or hospital by the operator of this service.</p>", link)
 
 
 def table(headers: list[str], rows: list[list]) -> str:
@@ -116,10 +124,10 @@ def todo(body: dict, t: dict) -> list[str]:
 
 
 def dashboard(name: str, city: str, reports: list) -> str:
-    head = (f"<header><div><h1>{esc(name)}</h1><div class=dim>{esc(city)}</div></div>"
-            "<form method=post action=/logout><button>Sign out</button></form></header>")
+    head = f"<div class=title><div><h1>{esc(name)}</h1><div class=dim>{esc(city)}</div></div></div>"
+    sign_out = "<form method=post action=/logout><button>Sign out</button></form>"
     if not reports:
-        return page(name, head + "<p>No report yet. Run <code>dpdp-agent report</code> on your server.</p>")
+        return page(name, head + "<p>No report yet. Run <code>dpdp-agent report</code> on your server.</p>", sign_out)
 
     def when(at):
         return at.astimezone(IST).strftime("%d %b %Y, %H:%M IST")
@@ -148,4 +156,4 @@ def dashboard(name: str, city: str, reports: list) -> str:
         x = totals(old)
         history.append([when(when_at), x["records"], x["consent_recorded"], x["no_evidence"], x["withdrawn"]])
     out += ["<h2>History</h2>", table(["Report", "Records", "Consent recorded", "No evidence", "Withdrawn"], history)]
-    return page(name, "".join(out))
+    return page(name, "".join(out), sign_out)
