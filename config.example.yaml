@@ -7,9 +7,18 @@ api_key: ${DPDP_API_KEY}
 purposes:
   school_admission:
     basis: consent
-    notice: >-
-      We collect the student's name, date of birth and a parent's phone number to
-      admit and teach the student. You can withdraw this consent at the office.
+    notices:                 # en is required; add hi, ta and so on. All the names below are made up.
+      en:
+        data:
+          - Student's name
+          - Student's date of birth
+          - A parent's phone number
+        purpose: "Purpose: to admit and teach the student."
+        uses: "This lets us enrol the student, run classes and reach a parent."
+        withdraw: "To withdraw consent, tell the school office. It takes one form, the same as giving it."
+        rights: "To see, correct or erase this data, or to raise a grievance, write to the contact below."
+        board: "If we do not resolve a grievance, you may complain to the Data Protection Board of India."
+        contact: "Contact: Example School office, office@example.invalid, 00000 00000."
   statutory_records:
     basis: legal_obligation
 

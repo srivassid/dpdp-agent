@@ -35,7 +35,7 @@ def page(title: str, body: str, action: str = "") -> str:
     return (f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
             f"initial-scale=1'><title>{esc(title)}</title><style>{CSS}</style>"
             f"<header><div><a class=brand href=/>DPDP readiness</a>{action}</div></header>"
-            f"<main>{body}</main><footer>Made with love in India</footer></html>")
+            f"<main>{body}</main><footer>Made with love in India · <a href=/privacy>Privacy notice</a></footer></html>")
 
 
 def login(message: str = "") -> str:
@@ -44,12 +44,12 @@ def login(message: str = "") -> str:
                 "<label>Login name<input name=slug required autocomplete=username></label>"
                 "<label>Password<input name=password type=password required autocomplete=current-password></label>"
                 "<button>Sign in</button></form>"
-                "<p class=center><a href=/>Back to home</a></p>")
+                "<p class=center>New here? <a href=/register>Register your org</a></p>")
 
 
 def home(signed_in: bool, checksum: str) -> str:
     link = ("<a class=button href=/org>Your org</a>" if signed_in
-            else "<a class=button href=/login>Sign in</a>")
+            else "<span><a href=/register>Register</a> &nbsp; <a class=button href=/login>Sign in</a></span>")
 
     def cards(items):
         return "<div class=cards>" + "".join(
@@ -59,7 +59,8 @@ def home(signed_in: bool, checksum: str) -> str:
                 "<div class=hero><h1>See whether your org's records have consent behind them</h1>"
                 "<p>India's Digital Personal Data Protection Act, 2023 changes how you may collect and keep personal "
                 "data. Its consent duties start on 13 May 2027. This service shows where your records stand, "
-                "and your records stay on your own server.</p></div>"
+                "and your records stay on your own server.</p>"
+                + ("" if signed_in else "<p><a class=button href=/register>Register your org</a></p>") + "</div>"
                 "<h2>What it does</h2>" + cards([
                     ("Checks existing records", "Sorts each record by the consent evidence found: recorded, partial, "
                      "another legal basis, none, or withdrawn."),
@@ -74,12 +75,74 @@ def home(signed_in: bool, checksum: str) -> str:
                 "database for consent. Setup steps are in the README inside.</p>"
                 "<p><a class=button href=/download/dpdp-agent.zip>Download dpdp-agent.zip</a></p>"
                 f"<p class=dim>SHA-256</p><pre class=dim>{esc(checksum)}</pre>"
-                "<p class=dim>To send results to your dashboard you also need the token issued with your login.</p>"
+                "<p class=dim>To send results to your dashboard you also need the agent token you get when you register.</p>"
                 "</div><h2>What it does not do</h2><ul>"
                 "<li>It gives a readiness report, not a compliance certificate, and it is not legal advice.</li>"
                 "<li>It cannot block software that does not ask it, such as bulk imports or admin tools.</li>"
                 "<li>It does not verify a guardian's identity.</li></ul>"
-                "<p class=dim>Logins are created for each org by the operator of this service.</p>", link)
+                "", link)
+
+
+def privacy(operator: str, contact: str) -> str:
+    who = (f"This service is run by {esc(operator)}. For any question, request or complaint about your data, "
+           f"contact {esc(contact)}." if operator and contact else
+           "The operator's name and contact details have not been published yet.")
+    return page("Privacy notice", "<h1>Privacy notice</h1><p class=dim>Draft, last changed 15 December 2026. "
+                "It has not had legal review.</p>"
+                f"<h2>Who we are</h2><p>{who}</p>"
+                "<h2>What this website holds, and why</h2>" + table(["Data", "Why", "Kept for"], [
+                    ["Your org's name and city", "To show your dashboard", "While your account is open"],
+                    ["Login name, and a one-way hash of your password and agent token", "To sign you and your agent in",
+                     "While your account is open"],
+                    ["Contact email given at registration", "To reach you about your account",
+                     "While your account is open"],
+                    ["A keyed hash of your IP address when you register", "To limit automated sign-ups", "One day"],
+                    ["Login name and time of failed sign-ins", "To stop password guessing", "One year"],
+                    ["Reports: table names, some column names, and counts", "To show where your org stands",
+                     "The last 400 reports"],
+                    ["Server logs kept by our host, including IP address", "Security and fault finding",
+                     "As set by the host"]])
+                + "<p>We do not receive the records in your org's database: no names, phone numbers or dates of "
+                "birth of the people in it.</p>"
+                "<h2>Cookie</h2><p>One cookie keeps you signed in for up to eight hours. There is no tracking or "
+                "advertising.</p><h2>Where it is stored</h2><p>The website runs on Vercel and its databases on Neon, "
+                "both in Singapore. Data is therefore held outside India.</p>"
+                "<h2>Your rights</h2><p>You may ask what we hold about you, have it corrected or erased, withdraw "
+                "consent and close your account, name someone to act for you, and raise a grievance with us. If we do "
+                "not resolve it, you may complain to the Data Protection Board of India.</p>"
+                "<p>If your question is about your records held by your school, employer, clinic or other org, ask "
+                "that org: it decides how those are used.</p>")
+
+
+def register(message: str = "", values: dict | None = None) -> str:
+    v = {k: esc(x) for k, x in (values or {}).items()}
+
+    def field(label, name, extra=""):
+        return f"<label>{label}<input name={name} value='{v.get(name, '')}' {extra}></label>"
+
+    return page("Register your org", "<form class=login method=post action=/register><h1>Register your org</h1>"
+                f"<p><b>{esc(message)}</b></p>"
+                + field("Org name", "name", "required maxlength=120")
+                + field("City", "city", "maxlength=80")
+                + field("Contact email", "email", "type=email required maxlength=200")
+                + field("Login name (lower-case, no spaces)", "slug",
+                        "required minlength=3 maxlength=41 pattern='[a-z][a-z0-9\\-]+' autocomplete=username")
+                + "<label>Password (12 characters or more)<input name=password type=password required "
+                  "minlength=12 maxlength=200 autocomplete=new-password></label>"
+                  "<input name=website tabindex=-1 autocomplete=off style='display:none'>"
+                  "<p class=dim>By registering you agree that we keep these details as the "
+                  "<a href=/privacy>privacy notice</a> describes.</p><button>Register</button></form>"
+                  "<p class=center>Already registered? <a href=/login>Sign in</a></p>")
+
+
+def token_page(title: str, slug: str, token: str) -> str:
+    return page(title, f"<h1>{esc(title)}</h1><p>Login name: <b>{esc(slug)}</b></p>"
+                "<p>This is your agent token. <b>Copy it now: it is not shown again.</b></p>"
+                f"<div class=card><pre>{esc(token)}</pre></div>"
+                "<p>Next, <a href=/download/dpdp-agent.zip>download the agent</a>, set it up on your server, "
+                "then send your first report:</p>"
+                "<pre>.venv/bin/dpdp-agent report https://dpdp-readiness.vercel.app --token YOUR_TOKEN</pre>"
+                "<p><a class=button href=/org>Go to your org</a></p>")
 
 
 def table(headers: list[str], rows: list[list]) -> str:
@@ -123,11 +186,17 @@ def todo(body: dict, t: dict) -> list[str]:
     return found
 
 
+TOKEN_FORM = ("<h2>Agent token</h2><form method=post action=/org/token><p class=dim>Lost it? Get a new one. "
+              "The old token stops working.</p><label>Your password<input type=password name=password required "
+              "autocomplete=current-password></label><button>Get a new token</button></form>")
+
+
 def dashboard(name: str, city: str, reports: list) -> str:
     head = f"<div class=title><div><h1>{esc(name)}</h1><div class=dim>{esc(city)}</div></div></div>"
     sign_out = "<form method=post action=/logout><button>Sign out</button></form>"
     if not reports:
-        return page(name, head + "<p>No report yet. Run <code>dpdp-agent report</code> on your server.</p>", sign_out)
+        return page(name, head + "<p>No report yet. <a href=/download/dpdp-agent.zip>Download the agent</a> and "
+                    "run <code>dpdp-agent report</code> on your server.</p>" + TOKEN_FORM, sign_out)
 
     def when(at):
         return at.astimezone(IST).strftime("%d %b %Y, %H:%M IST")
@@ -156,4 +225,4 @@ def dashboard(name: str, city: str, reports: list) -> str:
         x = totals(old)
         history.append([when(when_at), x["records"], x["consent_recorded"], x["no_evidence"], x["withdrawn"]])
     out += ["<h2>History</h2>", table(["Report", "Records", "Consent recorded", "No evidence", "Withdrawn"], history)]
-    return page(name, "".join(out), sign_out)
+    return page(name, "".join(out) + TOKEN_FORM, sign_out)

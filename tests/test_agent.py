@@ -11,10 +11,12 @@ from sqlalchemy import create_engine, text
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from demo.seed import seed
 from dpdpagent.api import create_app
-from dpdpagent.config import Config, Purpose, TableMap
+from dpdpagent.config import Config, Purpose, TableMap, validate
 from dpdpagent.core import Agent
 
 KEY = "test-key-0123456789"
+NOTICE = {"data": ["Name"], "purpose": "To admit.", "uses": "Classes.", "withdraw": "At the office.",
+          "rights": "Write to us.", "board": "The Board.", "contact": "Office."}
 AUTH = {"Authorization": f"Bearer {KEY}"}
 CHILD_DOB = f"{date.today().year - 10}-01-01"
 
@@ -33,12 +35,13 @@ def agent(request):
     seed(f"{base}/school")
     cfg = Config(
         f"{base}/school", f"{base}/consent", "s" * 32, KEY,
-        {"admission": Purpose("admission", "consent", "We use these details to admit the student.")},
+        {"admission": Purpose("admission", "consent", {"en": NOTICE, "hi": NOTICE | {"purpose": "uddeshya"}})},
         {"students": TableMap("students", "admission_no", ["admission"], "enforce", "dob",
                               "photo_consent", "created_at", 2555)})
     a = Agent(cfg)
     a.init()
     a.init()  # safe to run again
+    a.password = a.ledger.set_staff("desk")
     yield a
     a.source.engine.dispose()
     a.ledger.engine.dispose()
@@ -93,15 +96,28 @@ def test_needs_the_key(agent):
     client = TestClient(create_app(agent))
     assert client.post("/v1/check", json={"table": "students", "person_ref": "x"}).status_code == 401
     assert client.get("/records/students").status_code == 401
+    assert client.get("/records/students", auth=("desk", KEY)).status_code == 401  # API key is not a login
+    assert client.get("/records/students", headers=AUTH).status_code == 401
 
 
 def test_screen_and_local_record_list(agent):
     client = TestClient(create_app(agent))
-    r = client.post("/consent", auth=("desk", KEY), data={
+    desk = ("desk", agent.password)
+    r = client.post("/consent", auth=desk, data={
         "person_ref": "A001", "dob": CHILD_DOB, "purpose": "admission",
         "guardian_ref": "0000000000", "guardian_proof": "ID seen"})
-    assert "Saved." in r.text
-    assert "consent_recorded" in client.get("/records/students", auth=("desk", KEY)).text
+    assert "Saved: admission." in r.text
+    assert "consent_recorded" in client.get("/records/students", auth=desk).text
+    # withdrawing needs only the number and the tick
+    r = client.post("/consent", auth=desk, data={"person_ref": "A001", "purpose": "admission",
+                                                 "action": "withdrawn", "language": "hi"})
+    assert "Withdrawn: admission." in r.text and "uddeshya" in r.text
+    assert "withdrawn" in client.get("/records/students", auth=desk).text
+    with agent.ledger.engine.connect() as c:
+        rows = c.execute(text("SELECT actor, action FROM consent_events ORDER BY id")).all()
+    assert [tuple(r) for r in rows] == [("desk", "granted"), ("desk", "withdrawn")]
+    assert agent.ledger.remove_staff("desk")
+    assert client.get("/consent", auth=desk).status_code == 401
 
 
 def test_baseline_drift_and_read_only(agent):
@@ -125,3 +141,12 @@ def test_consent_history_cannot_be_edited(agent):
         with pytest.raises(Exception, match="append-only"):
             with agent.ledger.engine.begin() as c:
                 c.execute(text(sql))
+
+
+def test_unfilled_notice_is_refused():
+    base = dict(source_url="a", consent_url="b", secret="s" * 32, api_key=KEY)
+    for notices in ({}, {"en": NOTICE | {"board": ""}}, {"en": NOTICE | {"contact": "<name>"}},
+                    {"en": NOTICE | {"data": "Name"}}, {"hi": NOTICE}):
+        with pytest.raises(ValueError):
+            validate(Config(**base, purposes={"p": Purpose("p", "consent", notices)}))
+    validate(Config(**base, purposes={"p": Purpose("p", "consent", {"en": NOTICE})}))

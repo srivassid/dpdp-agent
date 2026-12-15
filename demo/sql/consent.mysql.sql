@@ -21,6 +21,7 @@ CREATE TABLE `consent_events` (
   `notice_hash` varchar(64) DEFAULT NULL,
   `channel` varchar(32) NOT NULL,
   `at` datetime NOT NULL,
+  `actor` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_consent_events_person` (`person`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -144,6 +145,16 @@ CREATE TABLE `schema_snapshot` (
   `table_name` varchar(128) NOT NULL,
   `column_name` varchar(128) NOT NULL,
   PRIMARY KEY (`table_name`,`column_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `staff` (
+  `username` varchar(64) NOT NULL,
+  `password_hash` varchar(200) NOT NULL,
+  `active` int NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

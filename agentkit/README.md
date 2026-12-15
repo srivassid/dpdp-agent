@@ -20,12 +20,20 @@ export DPDP_SECRET=$(openssl rand -hex 32) DPDP_API_KEY=$(openssl rand -hex 24) 
 cp config.example.yaml config.yaml    # edit: your tables, columns, purposes and notices
 .venv/bin/dpdp-agent discover         # lists columns that look like personal data
 .venv/bin/dpdp-agent init
+.venv/bin/dpdp-agent staff add asha        # one login per person; prints a password
 .venv/bin/dpdp-agent scan             # counts only
 .venv/bin/dpdp-agent report https://dpdp-readiness.vercel.app --token YOUR_TOKEN
 .venv/bin/dpdp-agent serve            # http://127.0.0.1:8700/consent and /records/students
 ```
 
-On the two local pages, use any username and your API key as the password.
+On the two local pages, each person signs in with their own staff login. The API key is only for software.
+`staff add NAME` again gives a new password; `staff remove NAME` closes a login.
+
+Every consent purpose needs a notice with all the items in `notice.template.yaml`. To withdraw consent, staff
+enter the person's number, tick the purpose and press **Withdraw consent**.
+
+**Upgrading:** replace any old `notice:` line in `config.yaml` with a `notices:` block, run `init` again and
+add your staff logins.
 Keep `DPDP_SECRET` unchanged: without it, recorded consent can no longer be matched to people.
 Run `report` every night (cron) to keep the dashboard current.
 

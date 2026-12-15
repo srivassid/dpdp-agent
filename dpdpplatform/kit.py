@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def agent_zip() -> bytes:
     files = {f"dpdpagent/{p.name}": p for p in (ROOT / "dpdpagent").glob("*.py")}
     files |= {"README.md": ROOT / "agentkit/README.md", "pyproject.toml": ROOT / "agentkit/pyproject.toml",
-              "config.example.yaml": ROOT / "config.example.yaml"}
+              "config.example.yaml": ROOT / "config.example.yaml",
+              "notice.template.yaml": ROOT / "notice.template.yaml"}
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
         for name in sorted(files):  # fixed dates, so the same code gives the same checksum

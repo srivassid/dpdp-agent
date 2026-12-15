@@ -6,11 +6,24 @@ import yaml
 BASES = {"consent", "legitimate_use", "legal_obligation", "medical_emergency"}
 
 
+# What a notice must say (DPDP Act s.5 and s.6(3), Rule 3). Each is written by the org, per language.
+NOTICE_FIELDS = ("data", "purpose", "uses", "withdraw", "rights", "board", "contact")
+
+
+def render_notice(fields: dict) -> str:
+    """The exact text shown to a person, and the text whose hash is stored with their consent."""
+    data = "\n".join(f"- {item}" for item in fields["data"])
+    return "\n".join([data] + [str(fields[k]).strip() for k in NOTICE_FIELDS[1:]])
+
+
 @dataclass
 class Purpose:
     code: str
     basis: str
-    notice: str
+    notices: dict = field(default_factory=dict)  # {language code: {field: text}}
+
+    def notice(self, language: str = "en") -> str:
+        return render_notice(self.notices.get(language) or self.notices["en"])
 
 
 @dataclass
@@ -38,7 +51,7 @@ class Config:
 def load(path: str) -> Config:
     with open(path) as f:
         raw = yaml.safe_load(os.path.expandvars(f.read()))
-    purposes = {c: Purpose(c, p["basis"], p.get("notice", "")) for c, p in raw["purposes"].items()}
+    purposes = {c: Purpose(c, p["basis"], p.get("notices") or {}) for c, p in raw["purposes"].items()}
     tables = {n: TableMap(name=n, **t) for n, t in raw["tables"].items()}
     cfg = Config(raw["source_url"], raw["consent_url"], raw["secret"], raw["api_key"], purposes, tables)
     validate(cfg)
@@ -54,8 +67,18 @@ def validate(cfg: Config) -> None:
     for p in cfg.purposes.values():
         if p.basis not in BASES:
             raise ValueError(f"purpose {p.code}: basis must be one of {sorted(BASES)}")
-        if p.basis == "consent" and not p.notice.strip():
-            raise ValueError(f"purpose {p.code}: a consent purpose needs a notice")
+        if p.basis != "consent":
+            continue
+        if "en" not in p.notices:
+            raise ValueError(f"purpose {p.code}: a consent purpose needs notices.en (see notice.template.yaml)")
+        for language, fields in p.notices.items():
+            for name in NOTICE_FIELDS:
+                value = fields.get(name)
+                if name == "data" and not isinstance(value, list):
+                    raise ValueError(f"purpose {p.code}, {language} notice: data must be a list of items")
+                text = " ".join(map(str, value)) if isinstance(value, list) else str(value or "")
+                if not text.strip() or "<" in text:
+                    raise ValueError(f"purpose {p.code}, {language} notice: fill in '{name}'")
     for t in cfg.tables.values():
         if t.mode not in ("monitor", "enforce"):
             raise ValueError(f"table {t.name}: mode must be monitor or enforce")

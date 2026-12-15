@@ -1,0 +1,12 @@
+# Copy under a consent purpose in config.yaml and replace every <...>. The agent refuses unfilled ones.
+# Write each language in that language. Have a lawyer check the wording.
+notices:
+  en:
+    data:
+      - <each item of personal data you collect, one per line>
+    purpose: "Purpose: <the specific reason>."
+    uses: "This lets us <the goods or services this enables>."
+    withdraw: "To withdraw consent, <how; it must be as easy as giving it>."
+    rights: "To see, correct or erase this data, or to raise a grievance, <how>."
+    board: "If we do not resolve a grievance, you may complain to the Data Protection Board of India <how>."
+    contact: "Contact: <name or role, email, phone>."

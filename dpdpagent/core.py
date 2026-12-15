@@ -25,7 +25,8 @@ class Agent:
         self.ledger.init()
         for p in self.cfg.purposes.values():
             if p.basis == "consent":
-                self.ledger.publish_notice(p.code, p.notice)
+                for language in p.notices:
+                    self.ledger.publish_notice(p.code, p.notice(language))
         for t in self.cfg.tables.values():  # fail now, not on the first write
             columns = self._table(t).c.keys()
             wanted = (t.person_key, t.dob_column, t.consent_flag, t.created_column)
@@ -47,7 +48,7 @@ class Agent:
 
     def record_consent(self, ref: str, purpose: str, action: str = "granted", dob=None,
                        guardian_ref: str | None = None, guardian_proof: str | None = None,
-                       channel: str = "api") -> None:
+                       channel: str = "api", actor: str = "api", language: str = "en") -> None:
         p = self.cfg.purposes.get(purpose)
         if not p or p.basis != "consent":
             raise Refused("unknown purpose, or it does not rest on consent")
@@ -66,10 +67,10 @@ class Agent:
             raise Refused("under 18: a guardian and the proof that was checked are required")
         both = bool(guardian_ref and guardian_proof)
         self.ledger.record(
-            person=person, purpose=purpose, action=action, channel=channel,
+            person=person, purpose=purpose, action=action, channel=channel, actor=actor,
             guardian=self.ledger.hash(guardian_ref) if both else None,
             guardian_proof=guardian_proof if both else None,
-            notice_hash=self.ledger.publish_notice(purpose, p.notice))
+            notice_hash=self.ledger.publish_notice(purpose, p.notice(language)))
 
     def check(self, table: str, ref: str, dob=None, operation: str = "insert") -> dict:
         """Call before saving. allowed=False means the caller must not write the record."""

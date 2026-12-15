@@ -8,6 +8,11 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 LOCK_AFTER, LOCK_MINUTES = 10, 15
+PER_NETWORK, PER_DAY, MIN_PASSWORD = 3, 30, 12
+
+
+class Refused(ValueError):
+    """The message is safe to show to the person registering."""
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:
@@ -24,8 +29,9 @@ def token_hash(token: str) -> str:
 
 
 class Store:
-    def __init__(self, url: str, prefix: str = "school_"):
-        self.url, self.prefix = url, prefix
+    def __init__(self, url: str, prefix: str = "school_", admin_url: str | None = None, max_orgs: int = 40):
+        self.url, self.prefix, self.max_orgs = url, prefix, max_orgs
+        self.admin_url = admin_url or url  # CREATE DATABASE needs a direct connection, not a pooler
 
     def connect(self, dbname: str | None = None):
         extra = {"dbname": dbname} if dbname else {}
@@ -36,29 +42,79 @@ class Store:
             c.execute("""CREATE TABLE IF NOT EXISTS customers (
                 slug text PRIMARY KEY, dbname text UNIQUE NOT NULL, password_hash text NOT NULL,
                 token_hash text UNIQUE NOT NULL, created_at timestamptz NOT NULL DEFAULT now())""")
+            c.execute("ALTER TABLE customers ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT ''")
+            c.execute("CREATE TABLE IF NOT EXISTS signups "
+                      "(network text NOT NULL, at timestamptz NOT NULL DEFAULT now())")
             c.execute("CREATE TABLE IF NOT EXISTS login_failures "
                       "(slug text NOT NULL, at timestamptz NOT NULL DEFAULT now())")
 
-    def add_customer(self, slug: str, name: str, city: str = "") -> tuple[str, str]:
-        """Creates that customer's database. Returns (password, agent token), shown once."""
+    def add_customer(self, slug: str, name: str, city: str = "", email: str = "",
+                     password: str | None = None, network: str | None = None) -> tuple[str, str]:
+        """Creates that customer's database. Returns (password, agent token).
+
+        network is set for public registration, which is rate limited and capped."""
+        name, city, email = name.strip(), city.strip(), email.strip()
         if not re.fullmatch(r"[a-z][a-z0-9-]{2,40}", slug):
-            raise ValueError("login name: 3-41 characters, lower-case letters, digits and hyphens")
+            raise Refused("Login name: 3 to 41 characters, lower-case letters, digits and hyphens, "
+                          "starting with a letter.")
+        if not 2 <= len(name) <= 120 or len(city) > 80:
+            raise Refused("Enter your org's name (up to 120 characters).")
+        if password is not None and not MIN_PASSWORD <= len(password) <= 200:
+            raise Refused(f"Password: at least {MIN_PASSWORD} characters.")
         dbname = self.prefix + slug.replace("-", "_")
-        password, token = secrets.token_urlsafe(12), "dpdp_" + secrets.token_urlsafe(32)
-        with self.connect() as c:
+        password = password or secrets.token_urlsafe(12)
+        token = "dpdp_" + secrets.token_urlsafe(32)
+        with self.connect() as c:  # one transaction: the limits hold even for simultaneous requests
+            c.execute("SELECT pg_advisory_xact_lock(724201)")
+            if network is not None:
+                c.execute("DELETE FROM signups WHERE at < now() - interval '1 day'")
+                mine, everyone = c.execute("SELECT count(*) FILTER (WHERE network = %s), count(*) FROM signups",
+                                           [network]).fetchone()
+                if mine >= PER_NETWORK or everyone >= PER_DAY:
+                    raise Refused("Too many registrations today. Try again tomorrow.")
+                if c.execute("SELECT count(*) FROM customers").fetchone()[0] >= self.max_orgs:
+                    raise Refused("Registration is full at the moment.")
             if c.execute("SELECT 1 FROM customers WHERE slug = %s", [slug]).fetchone():
-                raise ValueError(f"{slug} already exists")
-        with psycopg.connect(self.url, autocommit=True) as c:  # CREATE DATABASE cannot run in a transaction
-            c.execute(f'CREATE DATABASE "{dbname}"')
-        with self.connect(dbname) as c:
-            c.execute("CREATE TABLE school (name text NOT NULL, city text NOT NULL)")
-            c.execute("INSERT INTO school VALUES (%s, %s)", [name, city])
-            c.execute("CREATE TABLE reports (id serial PRIMARY KEY, "
-                      "at timestamptz NOT NULL DEFAULT now(), body jsonb NOT NULL)")
-        with self.connect() as c:
-            c.execute("INSERT INTO customers (slug, dbname, password_hash, token_hash) VALUES (%s,%s,%s,%s)",
-                      [slug, dbname, hash_password(password), token_hash(token)])
+                raise Refused("That login name is taken. Choose another.")
+            c.execute("INSERT INTO customers (slug, dbname, password_hash, token_hash, email) VALUES (%s,%s,%s,%s,%s)",
+                      [slug, dbname, hash_password(password), token_hash(token), email])
+            if network is not None:
+                c.execute("INSERT INTO signups (network) VALUES (%s)", [network])
+        try:
+            with psycopg.connect(self.admin_url, autocommit=True) as c:  # cannot run in a transaction
+                c.execute(f'CREATE DATABASE "{dbname}"')
+            with self.connect(dbname) as c:
+                c.execute("CREATE TABLE school (name text NOT NULL, city text NOT NULL)")
+                c.execute("INSERT INTO school VALUES (%s, %s)", [name, city])
+                c.execute("CREATE TABLE reports (id serial PRIMARY KEY, "
+                          "at timestamptz NOT NULL DEFAULT now(), body jsonb NOT NULL)")
+        except Exception:
+            with self.connect() as c:  # free the name; an existing database is left alone
+                c.execute("DELETE FROM customers WHERE slug = %s", [slug])
+            raise
         return password, token
+
+    def new_token(self, slug: str, password: str) -> str | None:
+        """For a signed-in org that has lost its token. Asks for the password again."""
+        if not self.login(slug, password):
+            return None
+        token = "dpdp_" + secrets.token_urlsafe(32)
+        with self.connect() as c:
+            c.execute("UPDATE customers SET token_hash = %s WHERE slug = %s", [token_hash(token), slug])
+        return token
+
+    def list_customers(self):
+        with self.connect() as c:
+            return c.execute("SELECT slug, email, created_at FROM customers ORDER BY created_at").fetchall()
+
+    def delete_customer(self, slug: str) -> None:
+        row = self.customer(slug)
+        if not row:
+            raise Refused(f"no customer {slug}")
+        with psycopg.connect(self.admin_url, autocommit=True) as c:
+            c.execute(f'DROP DATABASE IF EXISTS "{row[0]}" WITH (FORCE)')
+        with self.connect() as c:
+            c.execute("DELETE FROM customers WHERE slug = %s", [slug])
 
     def reset(self, slug: str) -> tuple[str, str]:
         password, token = secrets.token_urlsafe(12), "dpdp_" + secrets.token_urlsafe(32)
@@ -81,6 +137,7 @@ class Store:
             if row and password_matches(password, row[0]):
                 return row[0]
             c.execute("INSERT INTO login_failures (slug) VALUES (%s)", [slug])
+            c.execute("DELETE FROM login_failures WHERE at < now() - interval '1 year'")
         return None
 
     def customer(self, slug: str) -> tuple[str, str] | None:

@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import os
+import re
 import time
 from typing import Literal
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import pages
 from .kit import agent_zip
-from .store import Store
+from .store import Refused, Store
 
 SESSION_SECONDS = 8 * 3600
 COOKIE = "session"
@@ -62,7 +63,8 @@ class Report(Strict):
     new_columns: list[Column] = Field(max_length=5000)
 
 
-def create_app(store: Store, session_secret: str, secure_cookie: bool = True) -> FastAPI:
+def create_app(store: Store, session_secret: str, secure_cookie: bool = True,
+               operator: str = "", contact: str = "") -> FastAPI:
     if len(session_secret) < 32:
         raise ValueError("SESSION_SECRET must be at least 32 characters")
     app = FastAPI(title="DPDP platform", docs_url=None, redoc_url=None, openapi_url=None)
@@ -72,8 +74,8 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
         message = f"{slug}|{expires}|{password_hash}".encode()
         return hmac.new(session_secret.encode(), message, hashlib.sha256).hexdigest()
 
-    def signed_in(request: Request) -> str | None:
-        """The database of whoever holds the cookie. Nothing in the URL chooses it."""
+    def signed_in(request: Request) -> tuple[str, str] | None:
+        """(login name, database) of whoever holds the cookie. Nothing in the URL chooses it."""
         try:
             slug, expires, mac = request.cookies.get(COOKIE, "").split("|")
             if int(expires) < time.time():
@@ -83,7 +85,13 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
         row = store.customer(slug)
         if not row or not hmac.compare_digest(mac.encode(), sign(slug, int(expires), row[1]).encode()):
             return None
-        return row[0]
+        return slug, row[0]
+
+    def start_session(response, slug: str, password_hash: str):
+        expires = int(time.time()) + SESSION_SECONDS
+        response.set_cookie(COOKIE, f"{slug}|{expires}|{sign(slug, expires, password_hash)}", httponly=True,
+                            secure=secure_cookie, samesite="lax", max_age=SESSION_SECONDS)
+        return response
 
     def same_site(request: Request) -> None:
         origin = request.headers.get("origin")
@@ -109,8 +117,51 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
 
     @app.get("/org", response_class=HTMLResponse)
     def org(request: Request):
-        dbname = signed_in(request)
-        return pages.dashboard(*store.school(dbname)) if dbname else RedirectResponse("/login", 303)
+        who = signed_in(request)
+        return pages.dashboard(*store.school(who[1])) if who else RedirectResponse("/login", 303)
+
+    @app.get("/register", response_class=HTMLResponse)
+    def register_form(request: Request):
+        return RedirectResponse("/org", 303) if signed_in(request) else pages.register()
+
+    @app.post("/register", response_class=HTMLResponse)
+    def register(request: Request, name: str = Form(""), city: str = Form(""), email: str = Form(""),
+                 slug: str = Form(""), password: str = Form(""), website: str = Form("")):
+        same_site(request)
+        slug, email = slug.strip().lower(), email.strip()
+        values = {"name": name, "city": city, "email": email, "slug": slug}
+
+        def again(message):
+            return HTMLResponse(pages.register(message, values), 400)
+
+        if website:  # a field people never see; scripts fill it in
+            return again("Registration failed.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 200:
+            return again("Enter a contact email address.")
+        address = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+        network = hmac.new(session_secret.encode(), address.encode(), hashlib.sha256).hexdigest()
+        try:
+            _, token = store.add_customer(slug, name, city, email, password, network)
+        except Refused as e:
+            return again(str(e))
+        response = HTMLResponse(pages.token_page("Your org is registered", slug, token))
+        return start_session(response, slug, store.customer(slug)[1])
+
+    @app.post("/org/token", response_class=HTMLResponse)
+    def token_again(request: Request, password: str = Form("")):
+        same_site(request)
+        who = signed_in(request)
+        if not who:
+            return RedirectResponse("/login", 303)
+        token = store.new_token(who[0], password)
+        if not token:
+            return HTMLResponse(pages.page("Wrong password", "<p>Wrong password. The token was not changed.</p>"
+                                           "<p><a href=/org>Back</a></p>"), 401)
+        return pages.token_page("Your new agent token", who[0], token)
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    def privacy():
+        return pages.privacy(operator, contact)
 
     @app.get("/download/dpdp-agent.zip")
     def download():
@@ -124,11 +175,7 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
         password_hash = store.login(slug, password)
         if not password_hash:
             return HTMLResponse(pages.login("Wrong name or password, or too many tries. Wait 15 minutes."), 401)
-        expires = int(time.time()) + SESSION_SECONDS
-        response = RedirectResponse("/org", 303)
-        response.set_cookie(COOKIE, f"{slug}|{expires}|{sign(slug, expires, password_hash)}", httponly=True,
-                            secure=secure_cookie, samesite="lax", max_age=SESSION_SECONDS)
-        return response
+        return start_session(RedirectResponse("/org", 303), slug, password_hash)
 
     @app.post("/logout")
     def logout(request: Request):
@@ -150,4 +197,7 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True) ->
 
 def from_env() -> FastAPI:
     url = os.environ.get("DATABASE_URL") or os.environ["DATABASE_URL_UNPOOLED"]
-    return create_app(Store(url), os.environ["SESSION_SECRET"])
+    store = Store(url, admin_url=os.environ.get("DATABASE_URL_UNPOOLED"),
+                  max_orgs=int(os.environ.get("MAX_ORGS", "40")))
+    return create_app(store, os.environ["SESSION_SECRET"], operator=os.environ.get("OPERATOR_NAME", ""),
+                      contact=os.environ.get("OPERATOR_CONTACT", ""))

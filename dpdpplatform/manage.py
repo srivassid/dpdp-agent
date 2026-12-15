@@ -19,12 +19,26 @@ def main(argv=None):
     add.add_argument("name")
     add.add_argument("--city", default="")
     sub.add_parser("reset").add_argument("slug")
+    sub.add_parser("list")
+    gone = sub.add_parser("delete", help="drop a customer's database and login")
+    gone.add_argument("slug")
+    gone.add_argument("--yes", action="store_true", help="really delete; there is no undo")
     args = ap.parse_args(argv)
 
     store = Store(os.environ["DATABASE_URL_UNPOOLED"])
     if args.cmd == "init":
         store.init()
         print("ready")
+        return
+    if args.cmd == "list":
+        for slug, email, created in store.list_customers():
+            print(f"{created:%Y-%m-%d}  {slug}  {email}")
+        return
+    if args.cmd == "delete":
+        if not args.yes:
+            ap.error("add --yes to drop this customer's database")
+        store.delete_customer(args.slug)
+        print("deleted")
         return
     password, token = (store.add_customer(args.slug, args.name, args.city) if args.cmd == "add"
                        else store.reset(args.slug))

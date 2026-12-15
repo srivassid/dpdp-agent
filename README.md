@@ -21,13 +21,15 @@ export DPDP_SECRET=$(openssl rand -hex 32) DPDP_API_KEY=$(openssl rand -hex 24) 
 cp config.example.yaml config.yaml      # edit the tables and notices
 .venv/bin/dpdp-agent discover           # personal-data columns you may have missed
 .venv/bin/dpdp-agent init
+.venv/bin/dpdp-agent staff add asha        # one login per person; prints a password
 .venv/bin/dpdp-agent scan               # counts only
 .venv/bin/dpdp-agent serve              # http://127.0.0.1:8700/consent and /records/students
 ```
 
 `demo/seed.py URL` **drops and recreates** tables named `students` and `staff`. Use it on an empty database only.
 
-The browser asks for a login: any username, the API key as the password.
+The browser asks for a staff login (`dpdp-agent staff add NAME`). The API key is only for software.
+Each consent purpose needs a full notice: see `notice.template.yaml`.
 
 ## Test database
 
@@ -64,14 +66,21 @@ Each customer has their own Postgres database and login, and sees only their own
 maps logins to databases. All of them are on one Postgres server (Neon), so this is separation by the
 application, not separate servers.
 
-Vercel needs `DATABASE_URL` (or `DATABASE_URL_UNPOOLED`) and `SESSION_SECRET`. Deploy with `vercel --prod`;
+Vercel needs `DATABASE_URL` (or `DATABASE_URL_UNPOOLED`) and `SESSION_SECRET`. Set `OPERATOR_NAME` and
+`OPERATOR_CONTACT` so that `/privacy` says who runs the service. Deploy with `vercel --prod`;
 `.vercelignore` uploads only the portal.
 
-Add a customer from your own machine, with `DATABASE_URL_UNPOOLED` set:
+Orgs register themselves at `/register`: at most 3 a day from one network, 30 a day in all, and `MAX_ORGS`
+(default 40, as each database takes about 8 MB) in total. Email addresses are not verified, and a forgotten password needs `reset` from you.
+Run `manage init` once after upgrading.
+
+From your own machine, with `DATABASE_URL_UNPOOLED` set, you can also add, list and remove orgs:
 
 ```sh
 python -m dpdpplatform.manage add demo-school "Demo School" --city Pune   # prints password and agent token
 python -m dpdpplatform.manage reset demo-school                           # new password and token
+python -m dpdpplatform.manage list
+python -m dpdpplatform.manage delete some-org --yes                       # drops its database
 ```
 
 The customer's server then sends its counts (schedule nightly):

@@ -20,7 +20,12 @@ def main(argv=None):
     report = sub.add_parser("report", help="send the summary to the platform")
     report.add_argument("url")
     report.add_argument("--token", required=True)
+    people = sub.add_parser("staff", help="logins for the consent screen and record lists")
+    people.add_argument("action", choices=["add", "remove", "list"])
+    people.add_argument("name", nargs="?")
     args = ap.parse_args(argv)
+    if args.cmd == "staff" and args.action != "list" and not args.name:
+        ap.error("staff add/remove needs a name")
 
     agent = Agent(config.load(args.config))
     if args.cmd == "init":
@@ -31,6 +36,14 @@ def main(argv=None):
             print(f"{d['table']}.{d['column']}  {d['pii']}  {'mapped' if d['mapped'] else 'NOT MAPPED'}")
     elif args.cmd == "scan":
         print(json.dumps(agent.summary(), indent=2))
+    elif args.cmd == "staff":
+        if args.action == "add":
+            print(f"username: {args.name.lower()}\npassword: {agent.ledger.set_staff(args.name)}\n(shown once)")
+        elif args.action == "remove":
+            print("removed" if agent.ledger.remove_staff(args.name) else "no such staff member")
+        else:
+            for name, active in agent.ledger.list_staff():
+                print(name, "" if active else "(removed)")
     elif args.cmd == "accept-schema":
         agent.accept_schema()
     elif args.cmd == "serve":

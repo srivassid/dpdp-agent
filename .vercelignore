@@ -7,3 +7,4 @@ __pycache__
 !/dpdpagent
 !/agentkit
 !/config.example.yaml
+!/notice.template.yaml

@@ -26,7 +26,8 @@ CREATE TABLE public.consent_events (
     guardian_proof character varying(200),
     notice_hash character varying(64),
     channel character varying(32) NOT NULL,
-    at timestamp without time zone NOT NULL
+    at timestamp without time zone NOT NULL,
+    actor character varying(64)
 );
 
 --
@@ -117,6 +118,17 @@ CREATE TABLE public.schema_snapshot (
 );
 
 --
+-- Name: staff; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff (
+    username character varying(64) NOT NULL,
+    password_hash character varying(200) NOT NULL,
+    active integer NOT NULL,
+    created_at timestamp without time zone NOT NULL
+);
+
+--
 -- Name: consent_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -168,6 +180,13 @@ ALTER TABLE ONLY public.notices
 
 ALTER TABLE ONLY public.schema_snapshot
     ADD CONSTRAINT schema_snapshot_pkey PRIMARY KEY (table_name, column_name);
+
+--
+-- Name: staff staff_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff
+    ADD CONSTRAINT staff_pkey PRIMARY KEY (username);
 
 --
 -- Name: ix_consent_events_person; Type: INDEX; Schema: public; Owner: -
