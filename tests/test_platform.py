@@ -80,10 +80,13 @@ def test_login_lockout_forged_cookie_and_reset(setup):
 def test_home_links_to_sign_in_and_offers_the_agent(setup):
     client = TestClient(setup[1])
     home = client.get("/").text
-    assert "href=/login" in home and "href=/privacy" in home and "Alpha School" not in home
+    assert "href=/login" in home and "href=/privacy" in home and "href=/docs" in home and "Alpha School" not in home
     z = zipfile.ZipFile(io.BytesIO(client.get("/download/dpdp-agent.zip").content))
     names = z.namelist()
     assert "Privacy notice" in client.get("/privacy").text
+    docs = client.get("/docs").text
+    assert "href=/download/dpdp-agent.zip" in docs and "<h2>Set up</h2>" in docs and "<pre><code>" in docs
+    assert "```" not in docs and "**" not in docs.split("</style>")[1]
     assert "dpdp-agent/notice.template.yaml" in names
     assert "dpdp-agent/dpdpagent/cli.py" in names and "dpdp-agent/README.md" in names
     assert not [n for n in names if "platform" in n or "secret" in n or ".env" in n or "seed" in n]

@@ -4,26 +4,52 @@ from datetime import timedelta, timezone
 IST = timezone(timedelta(hours=5, minutes=30))
 STATUSES = [("consent_recorded", "Consent recorded"), ("partial", "Partial"), ("other_basis", "Other basis"),
             ("no_evidence", "No evidence"), ("withdrawn", "Withdrawn")]
-CSS = """:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1a;--dim:#66665f;--line:#e2e2dc;--accent:#1f5f4a}
-@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecece7;--dim:#a3a39b;--line:#33332f;--accent:#7fc4a9}}
-body{font:15px/1.5 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink);
+CSS = """:root{--bg:#f6f7f4;--card:#fff;--ink:#1c1f1d;--dim:#5f665f;--line:#dfe3dc;--accent:#1f5f4a;
+--on-accent:#fff;--tint:#e9f1ed}
+@media(prefers-color-scheme:dark){:root{--bg:#121413;--card:#1b1e1c;--ink:#eceee9;--dim:#a2a89f;--line:#313632;
+--accent:#7fc4a9;--on-accent:#10241c;--tint:#1f2c26}}
+body{font:16px/1.65 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink);
 min-height:100vh;display:flex;flex-direction:column}
 body>header,body>footer{background:var(--card);border-color:var(--line);border-style:solid;border-width:0}
-body>header{border-bottom-width:1px}body>footer{border-top-width:1px;text-align:center;padding:1rem;color:var(--dim)}
+body>header{border-top:4px solid var(--accent);border-bottom-width:1px}
+body>footer{border-top-width:1px;text-align:center;padding:1.5rem 1rem;color:var(--dim);font-size:.9rem}
 body>header div{max-width:60rem;margin:auto;padding:.75rem 1rem;display:flex;justify-content:space-between;
-align-items:center;gap:1rem;min-height:2.4rem}body>header a.brand{font-weight:700;text-decoration:none;color:var(--ink)}
-body>header form{margin:0}
-main{max-width:60rem;width:100%;box-sizing:border-box;margin:auto;padding:1.5rem 1rem;flex:1}
-.title{display:flex;justify-content:space-between;gap:1rem}
-h1{margin:0}.dim{color:var(--dim)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem}
-.card,.scroll,form.login{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem}
-.card b{display:block;font-size:1.8rem}.scroll{overflow-x:auto;padding:0}table{border-collapse:collapse;width:100%}
-td,th{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--line)}
-input{display:block;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0 1rem;font:inherit}
-button{font:inherit;padding:.45rem 1rem;border-radius:6px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer}
-form.login{max-width:20rem;margin:12vh auto}a{color:var(--accent)}p.center{text-align:center}
-a.button{display:inline-block;text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:.45rem 1rem}
-.hero{padding:2.5rem 0 1rem}.hero h1{font-size:2rem;line-height:1.2}pre{overflow-x:auto}"""
+align-items:center;gap:1rem;min-height:2.6rem;flex-wrap:wrap}
+body>header a.brand{font-weight:700;font-size:1.1rem;text-decoration:none;color:var(--accent)}
+body>header form{margin:0}nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+code{background:var(--tint);padding:.1rem .3rem;border-radius:4px;font-size:.9em}pre code{background:none;padding:0}
+main li{margin:.3rem 0}
+main{max-width:60rem;width:100%;box-sizing:border-box;margin:auto;padding:2rem 1rem 3rem;flex:1}
+h1{margin:0;line-height:1.25;font-size:1.75rem;text-wrap:balance}
+h2{font-size:1.25rem;margin:2.5rem 0 1rem;padding-top:2rem;border-top:1px solid var(--line)}
+.dim{color:var(--dim)}a{color:var(--accent)}p.center{text-align:center}
+.title{padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem}
+.card,.scroll,form.login{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.25rem;
+box-shadow:0 1px 3px rgb(0 0 0/.05)}
+.card{border-top:3px solid var(--accent)}.card strong{display:block;padding-bottom:.6rem;border-bottom:1px solid var(--line)}
+.card p:last-child{margin-bottom:0}.card b{display:block;font-size:2rem;line-height:1.3;color:var(--accent)}
+ul.lines{list-style:none;padding:0;margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+ul.lines li{padding:.85rem 1.25rem;border-bottom:1px solid var(--line)}ul.lines li:last-child{border:0}
+.scroll{overflow-x:auto;padding:0}table{border-collapse:collapse;width:100%}
+th{background:var(--tint);font-size:.85rem}td,th{text-align:left;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
+tr:last-child td{border:0}
+label{display:block;margin-bottom:1rem}
+input{display:block;width:100%;box-sizing:border-box;padding:.65rem .75rem;margin-top:.3rem;font:inherit;
+background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,a.button{display:inline-block;font:inherit;line-height:1.4;padding:.5rem 1.15rem;border-radius:8px;cursor:pointer;
+border:1px solid var(--accent);background:none;color:var(--accent);text-decoration:none}
+button:hover,a.button:hover{background:var(--tint)}
+a.primary,form.login button{background:var(--accent);color:var(--on-accent)}
+a.primary:hover,form.login button:hover{background:var(--accent);filter:brightness(1.1)}
+form.login{max-width:22rem;margin:2rem auto;padding:2rem}form.login button{width:100%}
+form.login h1{text-align:center;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+main>form:not(.login){max-width:22rem}
+.hero{text-align:center;padding:2.5rem 0 .5rem}.hero h1{font-size:clamp(1.8rem,5vw,2.6rem);max-width:46rem;margin:0 auto}
+.hero hr{width:5rem;border:0;border-top:3px solid var(--accent);margin:1.5rem auto}
+.hero p{margin:.35rem 0}.hero p.act{margin-top:1.75rem}
+pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);padding:.75rem 1rem;border-radius:8px}"""
 
 
 def esc(value) -> str:
@@ -34,7 +60,7 @@ def page(title: str, body: str, action: str = "") -> str:
     """action: the control at the right of the header."""
     return (f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
             f"initial-scale=1'><title>{esc(title)}</title><style>{CSS}</style>"
-            f"<header><div><a class=brand href=/>DPDP readiness</a>{action}</div></header>"
+            f"<header><div><a class=brand href=/>DPDP readiness</a><nav><a href=/docs>Docs</a>{action}</nav></div></header>"
             f"<main>{body}</main><footer>Made with love in India · <a href=/privacy>Privacy notice</a></footer></html>")
 
 
@@ -47,7 +73,7 @@ def login(message: str = "") -> str:
                 "<p class=center>New here? <a href=/register>Register your org</a></p>")
 
 
-def home(signed_in: bool, checksum: str) -> str:
+def home(signed_in: bool) -> str:
     link = ("<a class=button href=/org>Your org</a>" if signed_in
             else "<span><a class=button href=/register>Register</a> &nbsp; <a class=button href=/login>Sign in</a></span>")
 
@@ -56,11 +82,13 @@ def home(signed_in: bool, checksum: str) -> str:
             f"<div class=card><strong>{esc(h)}</strong><p class=dim>{esc(t)}</p></div>" for h, t in items) + "</div>"
 
     return page("DPDP readiness for your org",
-                "<div class=hero><h1>See whether your org's records have consent behind them</h1>"
-                "<p>India's Digital Personal Data Protection Act, 2023 changes how you may collect and keep personal "
-                "data. Its consent duties start on 13 May 2027. This service shows where your records stand, "
-                "and your records stay on your own server.</p>"
-                + ("" if signed_in else "<p><a class=button href=/register>Register your org</a></p>") + "</div>"
+                "<div class=hero><h1>See whether your org's records have consent behind them</h1><hr>"
+                "<p>India's Digital Personal Data Protection Act, 2023 changes how you may collect and keep personal data.</p>"
+                "<p>Its consent duties start on <strong>13 May 2027</strong>.</p>"
+                "<p>This service shows where your records stand.</p>"
+                "<p>Your records stay on your own server.</p>"
+                + ("" if signed_in else "<p class=act><a class='button primary' href=/register>Register your org</a></p>")
+                + "</div>"
                 "<h2>What it does</h2>" + cards([
                     ("Checks existing records", "Sorts each record by the consent evidence found: recorded, partial, "
                      "another legal basis, none, or withdrawn."),
@@ -68,19 +96,23 @@ def home(signed_in: bool, checksum: str) -> str:
                      "before saving. This needs a small change to that software."),
                     ("Records consent", "A screen for your front desk, including guardian details for children."),
                     ("Shows what to do", "A dashboard of counts, a to-do list and columns that need review.")])
-                + "<h2>Your records stay with you</h2><p>The agent runs on your server and only reads your MySQL or "
-                "Postgres database. This website receives table names, column names and counts. It never receives "
-                "names, phone numbers or individual records.</p>"
-                "<h2 id=agent>Get the agent</h2><div class=card><p>Needs Python 3.11 or newer and a new, empty "
-                "database for consent. Setup steps are in the README inside.</p>"
-                "<p><a class=button href=/download/dpdp-agent.zip>Download dpdp-agent.zip</a></p>"
-                f"<p class=dim>SHA-256</p><pre class=dim>{esc(checksum)}</pre>"
-                "<p class=dim>To send results to your dashboard you also need the agent token you get when you register.</p>"
-                "</div><h2>What it does not do</h2><ul>"
-                "<li>It gives a readiness report, not a compliance certificate, and it is not legal advice.</li>"
-                "<li>It cannot block software that does not ask it, such as bulk imports or admin tools.</li>"
-                "<li>It does not verify a guardian's identity.</li></ul>"
-                "", link)
+                + "<h2>Your records stay with you</h2>"
+                "<p>The agent runs on your server and only reads your MySQL or Postgres database.</p>"
+                "<p>This website receives table names, column names and counts.</p>"
+                "<p>It never receives names, phone numbers or individual records.</p>"
+                "<h2>Set it up</h2>"
+                "<p>Download the agent, install it on your server and send your first report.</p>"
+                "<p><a class='button primary' href=/docs>Read the documentation</a></p>"
+                "<p class=dim>You get a readiness report, not a compliance certificate or legal advice.</p>", link)
+
+
+def docs(signed_in: bool, checksum: str, guide: str) -> str:
+    link = ("<a class=button href=/org>Your org</a>" if signed_in
+            else "<a class=button href=/login>Sign in</a>")
+    return page("Documentation",
+                "<h1>Documentation</h1><p class=dim>How to set up the agent on your own server.</p>"
+                "<h2>Download</h2><p><a class='button primary' href=/download/dpdp-agent.zip>Download dpdp-agent.zip</a></p>"
+                f"<p class=dim>SHA-256</p><pre>{esc(checksum)}</pre>" + guide, link)
 
 
 def privacy(operator: str, contact: str) -> str:
@@ -213,7 +245,7 @@ def dashboard(name: str, city: str, reports: list) -> str:
     out = [head, f"<p class=dim>Last report {when(at)}. A readiness report, not a compliance certificate.</p>",
            "<div class=cards>" + "".join(f"<div class=card>{esc(k)}<b>{esc(v)}</b></div>" for k, v in cards)
            + "</div>", "<h2>To do</h2>",
-           "<ul>" + "".join(f"<li>{esc(x)}</li>" for x in todo(body, t) or ["Nothing outstanding."]) + "</ul>",
+           "<ul class=lines>" + "".join(f"<li>{esc(x)}</li>" for x in todo(body, t) or ["Nothing outstanding."]) + "</ul>",
            "<h2>By table</h2>",
            table(["Table", "Mode", "Records"] + [label for _, label in STATUSES],
                  [[x["table"], x["mode"], x["records"]] + [x["status"][k] for k, _ in STATUSES]

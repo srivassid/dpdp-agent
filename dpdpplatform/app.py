@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import pages
+from .docs import guide
 from .kit import agent_zip
 from .store import Refused, Store
 
@@ -109,7 +110,7 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True,
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
-        return pages.home(bool(signed_in(request)), hashlib.sha256(agent_zip()).hexdigest())
+        return pages.home(bool(signed_in(request)))
 
     @app.get("/login", response_class=HTMLResponse)
     def login_form(request: Request):
@@ -158,6 +159,10 @@ def create_app(store: Store, session_secret: str, secure_cookie: bool = True,
             return HTMLResponse(pages.page("Wrong password", "<p>Wrong password. The token was not changed.</p>"
                                            "<p><a href=/org>Back</a></p>"), 401)
         return pages.token_page("Your new agent token", who[0], token)
+
+    @app.get("/docs", response_class=HTMLResponse)
+    def documentation(request: Request):
+        return pages.docs(bool(signed_in(request)), hashlib.sha256(agent_zip()).hexdigest(), guide())
 
     @app.get("/privacy", response_class=HTMLResponse)
     def privacy():

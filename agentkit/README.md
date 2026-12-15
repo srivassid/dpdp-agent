@@ -9,8 +9,9 @@ You need Python 3.11 or newer.
 
 The example config uses a school (`students`) as a sample. Replace it with your own tables.
 
-1. Create an empty database for consent, a user for it, and a user with **SELECT only** on your existing database.
-2. In this folder:
+1. Register your org at https://dpdp-readiness.vercel.app/register and keep the agent token it shows.
+2. Create an empty database for consent, a user for it, and a user with **SELECT only** on your existing database.
+3. Unzip the download, open a terminal in that folder and run:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install .
@@ -32,10 +33,11 @@ On the two local pages, each person signs in with their own staff login. The API
 Every consent purpose needs a notice with all the items in `notice.template.yaml`. To withdraw consent, staff
 enter the person's number, tick the purpose and press **Withdraw consent**.
 
-**Upgrading:** replace any old `notice:` line in `config.yaml` with a `notices:` block, run `init` again and
-add your staff logins.
 Keep `DPDP_SECRET` unchanged: without it, recorded consent can no longer be matched to people.
 Run `report` every night (cron) to keep the dashboard current.
+
+**Upgrading:** replace any old `notice:` line in `config.yaml` with a `notices:` block, run `init` again and
+add your staff logins.
 
 ## Blocking new records without consent
 
