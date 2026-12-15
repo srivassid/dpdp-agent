@@ -49,7 +49,7 @@ def login(message: str = "") -> str:
 
 def home(signed_in: bool, checksum: str) -> str:
     link = ("<a class=button href=/org>Your org</a>" if signed_in
-            else "<span><a href=/register>Register</a> &nbsp; <a class=button href=/login>Sign in</a></span>")
+            else "<span><a class=button href=/register>Register</a> &nbsp; <a class=button href=/login>Sign in</a></span>")
 
     def cards(items):
         return "<div class=cards>" + "".join(
